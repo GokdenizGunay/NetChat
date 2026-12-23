@@ -310,7 +310,7 @@ public partial class MainWindow : FluentWindow
         }
         catch (Exception ex) when (ex is IOException or OperationCanceledException)
         {
-            outcome.Error ??= "Kurulum yardımcısıyla bağlantı kesildi. Tekrar deneyin.";
+            outcome.Error ??= "İşlem tamamlanamadı. Tekrar deneyin.";
         }
         finally
         {

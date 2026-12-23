@@ -78,14 +78,14 @@ public static class Worker
         try
         {
             Directory.CreateDirectory(InstallInfo.InstallDir);
-            Report(0, "Dosyalar kopyalanıyor…");
+            Report(0, "Kuruluyor…");
             var last = -1;
             payload.ExtractApp(incoming, p =>
             {
                 var percent = (int)(p * 80);
                 if (percent == last) return;
                 last = percent;
-                Report(percent, "Dosyalar kopyalanıyor…");
+                Report(percent, "Kuruluyor…");
             });
 
             // Çalışan exe silinemez ama yeniden adlandırılabilir (ör. başka bir Windows kullanıcısında açıksa).
@@ -99,12 +99,12 @@ public static class Worker
             if (File.Exists(InstallInfo.UninstallExe)) Discard(InstallInfo.UninstallExe);
             payload.ExtractUninstaller(InstallInfo.UninstallExe);
 
-            Report(85, "Kısayollar oluşturuluyor…");
+            Report(85, "Kuruluyor…");
             Shortcut.Create(InstallInfo.StartMenuShortcut, app, "Yerel ağ mesajlaşma uygulaması");
             if (desktop) Shortcut.Create(InstallInfo.DesktopShortcut, app, "Yerel ağ mesajlaşma uygulaması");
             else File.Delete(InstallInfo.DesktopShortcut);
 
-            Report(95, "Windows'a kaydediliyor…");
+            Report(95, "Kuruluyor…");
             Register(payload);
         }
         catch
@@ -125,7 +125,7 @@ public static class Worker
             throw;
         }
 
-        Report(97, "Güvenlik duvarı izni ekleniyor…");
+        Report(97, "Kuruluyor…");
         try
         {
             Firewall.Allow(app);
@@ -133,7 +133,7 @@ public static class Worker
         catch (Exception)
         {
             // Güvenlik duvarı hizmeti kapalı ya da ilkeyle yönetiliyor olabilir; uygulama yine de kurulu kalır.
-            Send("w|Güvenlik duvarı izni eklenemedi. NetChat ilk açıldığında Windows izin isterse onaylayın.");
+            Send("w|NetChat'i ilk açtığınızda Windows izin isterse onaylayın.");
         }
 
         foreach (var old in Directory.GetFiles(InstallInfo.InstallDir, "NetChat.*.old")) Attempt(() => Discard(old));
@@ -161,21 +161,21 @@ public static class Worker
 
     private static void Remove()
     {
-        Report(10, "Güvenlik duvarı izni kaldırılıyor…");
+        Report(10, "Kaldırılıyor…");
         try
         {
             Firewall.Remove(InstallInfo.AppExe);
         }
         catch (Exception)
         {
-            Send("w|Güvenlik duvarı izni kaldırılamadı. Windows Güvenliği'nden elle silebilirsiniz.");
+            // Artık var olmayan bir programa ait kural zararsızdır; kaldırma bunun için durmaz.
         }
 
-        Report(35, "Kısayollar kaldırılıyor…");
+        Report(35, "Kaldırılıyor…");
         File.Delete(InstallInfo.StartMenuShortcut);
         File.Delete(InstallInfo.DesktopShortcut);
 
-        Report(55, "Dosyalar siliniyor…");
+        Report(55, "Kaldırılıyor…");
         // Yalnızca kurulumun koyduğu dosyalar silinir; klasöre sonradan eklenmiş başka dosyalara dokunulmaz.
         if (Directory.Exists(InstallInfo.InstallDir))
         {
@@ -187,7 +187,7 @@ public static class Worker
                 Attempt(() => Directory.Delete(InstallInfo.InstallDir));
         }
 
-        Report(90, "Windows kaydı siliniyor…");
+        Report(90, "Kaldırılıyor…");
         using var root = InstallInfo.OpenMachineRoot();
         root.DeleteSubKeyTree(InstallInfo.UninstallKey, throwOnMissingSubKey: false);
         Report(100, "Tamamlandı");
