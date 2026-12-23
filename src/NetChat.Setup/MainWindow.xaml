@@ -76,9 +76,9 @@
                     <TextBlock Text="Masaüstüne kısayol ekle" Style="{StaticResource OptionTitle}" />
                 </CheckBox>
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
-                    <ui:Button x:Name="InstallButton" Icon="{ui:SymbolIcon Shield20}" Appearance="Primary" Style="{StaticResource Action}"
+                    <ui:Button x:Name="InstallButton" Appearance="Primary" Style="{StaticResource Action}"
                                IsDefault="True" Click="OnInstallClicked" />
-                    <ui:Button x:Name="RemoveButton" Content="Kaldır" Icon="{ui:SymbolIcon Delete20}" Style="{StaticResource Action}"
+                    <ui:Button x:Name="RemoveButton" Content="Kaldır" Style="{StaticResource Action}"
                                Click="OnRemoveClicked" />
                 </StackPanel>
             </DockPanel>
@@ -91,7 +91,7 @@
                 </CheckBox>
                 <TextBlock x:Name="DeleteDataHint" DockPanel.Dock="Top" Style="{StaticResource Desc}" Margin="0,4,0,0" />
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
-                    <ui:Button Content="Kaldır" Icon="{ui:SymbolIcon Shield20}" Appearance="Danger" Style="{StaticResource Action}"
+                    <ui:Button Content="Kaldır" Appearance="Danger" Style="{StaticResource Action}"
                                Click="OnConfirmRemoveClicked" />
                     <ui:Button x:Name="RemoveBackButton" Style="{StaticResource Action}" Click="OnRemoveBackClicked" />
                 </StackPanel>
