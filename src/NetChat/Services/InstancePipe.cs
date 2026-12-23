@@ -21,6 +21,9 @@ public static class InstancePipe
     /// <summary>Başka bir örneğe aktarılan bildirim etkileşimi mesajlarının öneki.</summary>
     public const string ToastPrefix = "toast:";
 
+    /// <summary>Kurulum programı güncelleme ve kaldırma sırasında bu mesajla uygulamanın düzgünce kapanmasını ister.</summary>
+    public const string ExitMessage = "exit:";
+
     private static string NameFor(string instance) => $"{AppPaths.AppId}-{instance}-{Environment.UserName}";
 
     public static void Send(string message) => SendTo(AppPaths.Profile, message);

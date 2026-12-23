@@ -19,10 +19,15 @@ Yerel ağdaki diğer cihazlarla sunucusuz, şifreli mesajlaşma. Windows 10 ve W
 
 ## Kurulum
 
-[Releases](https://github.com/GokdenizGunay/NetChat/releases) sayfasından `NetChat.exe` dosyasını indirip çalıştırın. Kurulum gerekmez.
+[Releases](https://github.com/GokdenizGunay/NetChat/releases) sayfasından birini indirin:
+
+- **`NetChat_Installer.exe` (kurulumlu):** NetChat'i Program Files'a kurar, Başlat menüsüne ekler ve güvenlik duvarı iznini verir. Yönetici izni ister. Aynı dosya güncelleme ve kaldırma için de kullanılır.
+- **`NetChat.exe` (taşınabilir):** Kurulum gerekmez, indirip çalıştırın.
+
+İki sürüm aynı profilleri kullanır ve yeni sürüm çıktığında kendini günceller. NetChat'i Windows Ayarları › Uygulamalar'dan kaldırabilirsiniz; siz seçmedikçe profilleriniz silinmez.
 
 - **SmartScreen:** "Windows bilgisayarınızı korudu" uyarısı çıkarsa *Ek bilgi › Yine de çalıştır*'a tıklayın.
-- **Güvenlik duvarı:** İlk açılışta Windows ağ erişimi için izin isteyebilir. Diğer cihazların sizi görebilmesi için **özel ağlarda** izin verin.
+- **Güvenlik duvarı (taşınabilir sürüm):** İlk açılışta Windows ağ erişimi için izin isteyebilir. Diğer cihazların sizi görebilmesi için **özel ağlarda** izin verin.
 
 ## Kaynak koddan derleme
 
@@ -32,11 +37,13 @@ Gereksinim: .NET 10 SDK.
 dotnet run --project src/NetChat/NetChat.csproj
 ```
 
-Tek dosyalık sürüm:
+Yayın dosyaları (`publish/win-x64` içinde `NetChat.exe` ve `NetChat_Installer.exe`):
 
-```bash
-dotnet publish src/NetChat/NetChat.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish/win-x64
+```powershell
+powershell -ExecutionPolicy Bypass -File build.ps1
 ```
+
+Sürüm numarası `src/Directory.Build.props` dosyasındadır.
 
 ## Kullanılan kütüphaneler
 

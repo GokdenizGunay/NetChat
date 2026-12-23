@@ -10,6 +10,24 @@ public static class StartupService
 
     private static string ValueName => AppPaths.Profile == "default" ? AppPaths.AppId : $"{AppPaths.AppId}-{AppPaths.Profile}";
 
+    /// <summary>Kaldırma: bu exe'yi başlatan tüm kayıtları siler (başka bir kopyanınkine dokunmaz).</summary>
+    public static void RemoveAll()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
+            if (key == null) return;
+            foreach (var name in key.GetValueNames())
+                if (name.StartsWith(AppPaths.AppId, StringComparison.Ordinal) && key.GetValue(name) is string command
+                    && command.StartsWith($"\"{Environment.ProcessPath}\"", StringComparison.OrdinalIgnoreCase))
+                    key.DeleteValue(name, false);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Başlangıç kaydı kaldırılamadı", ex);
+        }
+    }
+
     public static void Apply(bool enabled)
     {
         try

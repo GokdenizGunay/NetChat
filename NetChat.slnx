@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/NetChat/NetChat.csproj" />
+    <Project Path="src/NetChat.Setup/NetChat.Setup.csproj" />
   </Folder>
 </Solution>

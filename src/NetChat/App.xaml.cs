@@ -28,10 +28,19 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // Kaldırma programı: kullanıcıya ait Windows kayıtlarını sil ve çık.
+        if (e.Args is ["--uninstall-cleanup"])
+        {
+            InstallService.CleanUserSettings();
+            Shutdown();
+            return;
+        }
+
         string? profile = null;
         string? openPath = null;
         var minimized = false;
         (int Pid, string Exe)? updatedFrom = null;
+        string? installerUpdatedFrom = null;
         for (int i = 0; i < e.Args.Length; i++)
         {
             if (e.Args[i] == "--profile" && i + 1 < e.Args.Length) profile = e.Args[++i];
@@ -40,6 +49,7 @@ public partial class App : Application
                 updatedFrom = (oldPid, e.Args[i + 2]);
                 i += 2;
             }
+            else if (e.Args[i] == "--updated-version" && i + 1 < e.Args.Length) installerUpdatedFrom = e.Args[++i];
             else if (e.Args[i] == "--minimized") minimized = true;
             else if (e.Args[i] == "--log") AppPaths.LoggingEnabled = true;
             else if (e.Args[i].EndsWith(ProfileFile.Extension, StringComparison.OrdinalIgnoreCase)) openPath = Path.GetFullPath(e.Args[i]);
@@ -52,6 +62,13 @@ public partial class App : Application
         {
             updatedFromVersion = UpdateService.FinishUpdate(old.Pid, old.Exe);
             justUpdated = true;
+        }
+        else if (installerUpdatedFrom != null)
+        {
+            // Kurulu sürümü kurulum programı güncelledi.
+            updatedFromVersion = UpdateService.ParseTag(installerUpdatedFrom);
+            justUpdated = true;
+            _ = UpdateService.DeleteDownloadsAsync();
         }
 
         // Tek örnek: ikinci kez açılırsa (ör. bir .nprofile dosyasına çift tıklandı) isteği mevcut örneğe ilet.
@@ -66,6 +83,8 @@ public partial class App : Application
         {
             if (message.StartsWith(InstancePipe.ToastPrefix, StringComparison.Ordinal))
                 Notifications?.HandleForwarded(message[InstancePipe.ToastPrefix.Length..]);
+            else if (message == InstancePipe.ExitMessage)
+                Dispatcher.BeginInvoke(ExitApplication);
             else
                 Dispatcher.BeginInvoke(() => OnExternalOpen(message.Length > 0 ? message : null));
         });
@@ -120,7 +139,7 @@ public partial class App : Application
         UpdateCheck = CheckForUpdatesAsync();
         _window.ShowLogin(null);
         if (openPath != null) _window.OpenProfileFile(openPath);
-        // Yalnızca güncellemeden sonraki ilk açılış "--updated-from" ile başlatılır.
+        // Yalnızca güncellemeden sonraki ilk açılış "--updated-from" ya da "--updated-version" ile başlatılır.
         if (justUpdated) _window.ShowUpdatedNotice(updatedFromVersion);
         // Windows ile başlatıldıysa: giriş için şifre gerektiğinden görev çubuğunda simge durumunda bekle.
         if (minimized) _window.WindowState = WindowState.Minimized;

@@ -15,6 +15,7 @@ public sealed record UpdateInfo(Version Version, string DownloadUrl, long Size, 
 /// Otomatik güncelleme: GitHub'daki son yayını denetler, yeni sürümün .exe'sini indirir, doğrular ve
 /// çalışan exe'nin yerine koyar. Çalışan exe silinemez ama yeniden adlandırılabilir: önce ".old.exe" yapılır,
 /// yeni exe aynı ada taşınır, yeni sürüm "--updated-from" ile başlatılır ve eski exe'yi o siler.
+/// Kurulu kopya (Program Files) kendini değiştiremez: kurulum programını indirip "--update" ile başlatır.
 /// </summary>
 public sealed class UpdateService
 {
@@ -22,7 +23,12 @@ public sealed class UpdateService
 
     /// <summary>Denetlenen adres; yerel deneme için NETCHAT_UPDATE_FEED ortam değişkeniyle değiştirilebilir.</summary>
     private static string LatestReleaseUrl => Environment.GetEnvironmentVariable("NETCHAT_UPDATE_FEED") ?? DefaultReleaseUrl;
-    private const string ProductName = "NetChat 26";
+
+    // Yayındaki dosya adları ve ürün adları (NetChat.csproj ve NetChat.Setup.csproj ile aynı olmalı).
+    private static string AssetName => InstallService.IsInstalled ? "NetChat_Installer.exe" : "NetChat.exe";
+    private static string ProductName => InstallService.IsInstalled ? "NetChat 26 Kurulum" : "NetChat 26";
+
+    private static string DownloadDir => Path.Combine(Path.GetTempPath(), "NetChat-update");
 
     /// <summary>Bu kadar süre hiç veri gelmezse bağlantı kopmuş sayılır (sessizce donan bağlantılar hata vermez).</summary>
     private static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(30);
@@ -94,7 +100,7 @@ public sealed class UpdateService
             foreach (var asset in root.GetProperty("assets").EnumerateArray())
             {
                 var name = asset.GetProperty("name").GetString() ?? "";
-                if (!name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!name.Equals(AssetName, StringComparison.OrdinalIgnoreCase)) continue;
                 string? sha = asset.TryGetProperty("digest", out var digest) && digest.GetString() is { } d && d.StartsWith("sha256:")
                     ? d["sha256:".Length..]
                     : null;
@@ -119,9 +125,8 @@ public sealed class UpdateService
     /// </summary>
     public async Task<string> DownloadAsync(UpdateInfo update, IProgress<(long Received, long Total)> progress, CancellationToken ct = default)
     {
-        var dir = Path.Combine(Path.GetTempPath(), "NetChat-update");
-        Directory.CreateDirectory(dir);
-        var target = Path.Combine(dir, $"NetChat-{update.Version}.exe");
+        Directory.CreateDirectory(DownloadDir);
+        var target = Path.Combine(DownloadDir, $"{Path.GetFileNameWithoutExtension(AssetName)}-{update.Version}.exe");
 
         // Her veri parçasında yeniden kurulan "hareketsizlik" zamanlayıcısı.
         using var idle = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -176,6 +181,8 @@ public sealed class UpdateService
     {
         var length = new FileInfo(path).Length;
         if (update.Size > 0 && length != update.Size) throw new InvalidDataException("İndirilen dosya eksik.");
+        // Kurulum programı yönetici yetkisiyle çalışacağı için özet olmadan kabul edilmez.
+        if (update.Sha256 == null && InstallService.IsInstalled) throw new InvalidDataException("Yayında dosya özeti yok.");
         if (update.Sha256 != null)
         {
             using var stream = File.OpenRead(path);
@@ -189,11 +196,21 @@ public sealed class UpdateService
 
     /// <summary>
     /// Yeni exe'yi çalışan exe'nin yerine koyar ve başlatır. Başarılıysa çağıran uygulamayı kapatmalıdır.
-    /// Klasöre yazılamıyorsa (ör. Program Files) hata fırlatır ve hiçbir şeyi değiştirmez.
+    /// Klasöre yazılamıyorsa hata fırlatır ve hiçbir şeyi değiştirmez. Kurulu kopyada kurulum programı başlatılır;
+    /// yönetici iznini o ister, dosyaları değiştirir ve uygulamayı "--updated-version" ile yeniden açar.
     /// </summary>
     public static void InstallAndStart(string downloaded)
     {
         var current = Environment.ProcessPath ?? throw new InvalidOperationException("Uygulama yolu bulunamadı.");
+        if (InstallService.IsInstalled)
+        {
+            var setup = new ProcessStartInfo(downloaded) { UseShellExecute = false, WorkingDirectory = DownloadDir };
+            setup.ArgumentList.Add("--update");
+            setup.ArgumentList.Add(CurrentVersion.ToString(3));
+            Process.Start(setup);
+            return;
+        }
+
         var old = Path.Combine(Path.GetDirectoryName(current)!, Path.GetFileNameWithoutExtension(current) + ".old.exe");
         if (File.Exists(old)) File.Delete(old);
 
@@ -219,6 +236,22 @@ public sealed class UpdateService
         }
         if (AppPaths.LoggingEnabled) start.ArgumentList.Add("--log");
         Process.Start(start);
+    }
+
+    /// <summary>Kurulum programıyla güncellemeden sonra: indirilen dosyayı, kurulum penceresi kapanınca siler.</summary>
+    public static async Task DeleteDownloadsAsync()
+    {
+        for (int i = 0; i < 20 && Directory.Exists(DownloadDir); i++)
+        {
+            try
+            {
+                Directory.Delete(DownloadDir, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                await Task.Delay(1000);
+            }
+        }
     }
 
     /// <summary>

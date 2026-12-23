@@ -47,6 +47,29 @@ public static class FileAssociation
         }
     }
 
+    /// <summary>Kaldırma: ilişkilendirme bu exe'yi gösteriyorsa siler (başka bir kopyanınkine dokunmaz).</summary>
+    public static void Unregister()
+    {
+        try
+        {
+            using var classes = Registry.CurrentUser.OpenSubKey(@"Software\Classes", writable: true);
+            if (classes == null) return;
+            using (var cmd = classes.OpenSubKey($@"{ProgId}\shell\open\command"))
+                if (cmd?.GetValue(null) as string != $"\"{Environment.ProcessPath}\" \"%1\"") return;
+            classes.DeleteSubKeyTree(ProgId, throwOnMissingSubKey: false);
+            using (var ext = classes.OpenSubKey(ProfileFile.Extension, writable: true))
+            {
+                if (ext?.GetValue(null) as string == ProgId) ext.DeleteValue("", throwOnMissingValue: false);
+                ext?.DeleteValue("Content Type", throwOnMissingValue: false);
+            }
+            SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Dosya ilişkilendirmesi kaldırılamadı", ex);
+        }
+    }
+
     public static void Register()
     {
         try

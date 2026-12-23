@@ -1,0 +1,122 @@
+<ui:FluentWindow x:Class="NetChat.Setup.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="NetChat 26 Kurulum"
+                 Width="460" Height="350" MinWidth="460" MinHeight="350" MaxWidth="460" MaxHeight="350"
+                 ResizeMode="CanMinimize"
+                 WindowStartupLocation="CenterScreen"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowCornerPreference="Round"
+                 Icon="pack://application:,,,/Assets/netchat.ico">
+    <Window.TaskbarItemInfo>
+        <TaskbarItemInfo x:Name="Taskbar" />
+    </Window.TaskbarItemInfo>
+    <Window.Resources>
+        <Style x:Key="Desc" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        </Style>
+        <Style x:Key="OptionTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        </Style>
+        <Style x:Key="Action" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+            <Setter Property="Padding" Value="18,7" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="NetChat 26 Kurulum" ShowMaximize="False" CanMaximize="False" CloseWindowByDoubleClickOnIcon="False">
+            <ui:TitleBar.Icon>
+                <ui:ImageIcon Source="pack://application:,,,/Assets/netchat.png" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
+
+        <!-- Giriş ekranındaki vurgu degradesi -->
+        <Rectangle Grid.Row="1" IsHitTestVisible="False" Opacity="0.10">
+            <Rectangle.Fill>
+                <RadialGradientBrush Center="0.5,0.35" GradientOrigin="0.5,0.35" RadiusX="0.7" RadiusY="0.8">
+                    <GradientStop Offset="0" Color="{DynamicResource SystemAccentColor}" />
+                    <GradientStop Offset="1" Color="Transparent" />
+                </RadialGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+
+        <Grid Grid.Row="1" Margin="24,12,24,24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <DockPanel>
+                <Image DockPanel.Dock="Left" Source="pack://application:,,,/Assets/netchat.png" Width="52" Height="52" Margin="0,0,14,0"
+                       VerticalAlignment="Top" RenderOptions.BitmapScalingMode="HighQuality" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="TitleText" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <TextBlock x:Name="SubtitleText" FontSize="13.5" Margin="0,2,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- 1. Kur / güncelle / onar -->
+            <DockPanel x:Name="HomePanel" Grid.Row="1" Visibility="Collapsed" LastChildFill="False">
+                <TextBlock x:Name="LocationText" DockPanel.Dock="Top" Style="{StaticResource Desc}" Margin="0,20,0,0" />
+                <CheckBox x:Name="DesktopBox" DockPanel.Dock="Top" Margin="0,10,0,0" Padding="0,5,0,6" HorizontalAlignment="Left"
+                          AutomationProperties.Name="Masaüstüne kısayol ekle">
+                    <TextBlock Text="Masaüstüne kısayol ekle" Style="{StaticResource OptionTitle}" />
+                </CheckBox>
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+                    <ui:Button x:Name="InstallButton" Icon="{ui:SymbolIcon Shield20}" Appearance="Primary" Style="{StaticResource Action}"
+                               IsDefault="True" Click="OnInstallClicked" />
+                    <ui:Button x:Name="RemoveButton" Content="Kaldır" Icon="{ui:SymbolIcon Delete20}" Style="{StaticResource Action}"
+                               Click="OnRemoveClicked" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- 2. Kaldırma onayı -->
+            <DockPanel x:Name="RemovePanel" Grid.Row="1" Visibility="Collapsed" LastChildFill="False">
+                <CheckBox x:Name="DeleteDataBox" DockPanel.Dock="Top" Margin="0,20,0,0" Padding="0,5,0,6" HorizontalAlignment="Left"
+                          AutomationProperties.Name="Profilleri ve mesajları sil" Checked="OnDeleteDataChanged" Unchecked="OnDeleteDataChanged">
+                    <TextBlock Text="Profilleri ve mesajları sil" Style="{StaticResource OptionTitle}" />
+                </CheckBox>
+                <TextBlock x:Name="DeleteDataHint" DockPanel.Dock="Top" Style="{StaticResource Desc}" Margin="0,4,0,0" />
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+                    <ui:Button Content="Kaldır" Icon="{ui:SymbolIcon Shield20}" Appearance="Danger" Style="{StaticResource Action}"
+                               Click="OnConfirmRemoveClicked" />
+                    <ui:Button x:Name="RemoveBackButton" Style="{StaticResource Action}" Click="OnRemoveBackClicked" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- 3. İşlem sürüyor -->
+            <DockPanel x:Name="BusyPanel" Grid.Row="1" Visibility="Collapsed" LastChildFill="False">
+                <StackPanel DockPanel.Dock="Top" Margin="0,28,0,0">
+                    <ProgressBar x:Name="Progress" Height="6" Minimum="0" Maximum="100" AutomationProperties.Name="İlerleme" />
+                    <TextBlock x:Name="BusyText" FontSize="13.5" Margin="0,12,0,0" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+                <ui:Button x:Name="CancelButton" DockPanel.Dock="Bottom" Content="Vazgeç" Style="{StaticResource Action}"
+                           HorizontalAlignment="Left" Visibility="Hidden" Click="OnCancelClicked" />
+            </DockPanel>
+
+            <!-- 4. Sonuç -->
+            <DockPanel x:Name="ResultPanel" Grid.Row="1" Visibility="Collapsed" LastChildFill="False">
+                <TextBlock x:Name="ResultText" DockPanel.Dock="Top" FontSize="13.5" Margin="0,20,0,0" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal">
+                    <ui:Button x:Name="ResultButton" Appearance="Primary" Style="{StaticResource Action}" Click="OnResultClicked" />
+                    <ui:Button x:Name="CloseButton" Content="Kapat" Style="{StaticResource Action}" Click="OnCloseClicked" />
+                </StackPanel>
+            </DockPanel>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Kurulum programı. .NET Framework 4.7.2 kullanır: Windows 10 1809 ve sonrasında hazır gelir, bu yüzden kurulum
+    dosyasına ikinci bir .NET çalışma zamanı eklemek gerekmez. Tek dosyadır: kitaplıklar exe'ye gömülür, kurulacak
+    NetChat.exe ise build.ps1 tarafından exe'nin sonuna eklenir (bkz. Payload.cs).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>NetChat_Installer</AssemblyName>
+    <RootNamespace>NetChat.Setup</RootNamespace>
+    <StartupObject>NetChat.Setup.Program</StartupObject>
+    <Product>NetChat 26 Kurulum</Product>
+    <AssemblyTitle>NetChat 26 Kurulum</AssemblyTitle>
+    <Description>NetChat 26 kurulum programı</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\NetChat\Assets\netchat.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Remove="System.Net.Http" />
+    <Using Include="System.IO" />
+    <Reference Include="Microsoft.CSharp" />
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\NetChat\Services\ThemeService.cs" Link="Shared\ThemeService.cs" />
+    <Resource Include="..\NetChat\Assets\netchat.ico" Link="Assets\netchat.ico" />
+    <Resource Include="..\NetChat\Assets\netchat.png" Link="Assets\netchat.png" />
+  </ItemGroup>
+
+  <!-- Bağımlı kitaplıkları exe'ye göm; Program.cs bunları bellekten yükler. -->
+  <Target Name="EmbedReferences" AfterTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <EmbeddedResource Include="@(ReferenceCopyLocalPaths)" Condition="'%(Extension)' == '.dll' and !$([System.String]::Copy('%(Filename)').EndsWith('.resources'))"
+                        LogicalName="lib/%(Filename).dll" WithCulture="false" Type="Non-Resx" />
+    </ItemGroup>
+  </Target>
+
+</Project>
